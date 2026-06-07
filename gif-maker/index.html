@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GIF Maker</title>
+  <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #2a2a3a;
+      --accent: #00ffaa;
+      --accent2: #ff3cac;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,170,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,170,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 760px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    header h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      margin-top: 8px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    /* Drop zone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(0,255,170,0.04);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dropzone .icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+    }
+
+    .dropzone h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Preview */
+    #previewSection { display: none; }
+
+    #previewContainer {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .thumb {
+      width: 80px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+    }
+
+    .thumb.active { border-color: var(--accent); }
+
+    video#videoPreview {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 12px;
+      max-height: 300px;
+    }
+
+    /* Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .control-group label {
+      display: block;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .control-group label span {
+      color: var(--accent);
+      float: right;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    /* Button */
+    .btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #00cc88);
+      color: #000;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,255,170,0.25); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-download {
+      background: linear-gradient(135deg, var(--accent2), #cc00aa);
+      color: #fff;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,60,172,0.3); }
+
+    /* Progress */
+    #progressSection { display: none; }
+
+    .progress-bar-wrap {
+      background: var(--border);
+      border-radius: 100px;
+      height: 6px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 100px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    #statusText {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    /* Output */
+    #outputSection { display: none; text-align: center; }
+    #outputGif { max-width: 100%; border-radius: 10px; border: 2px solid var(--accent); margin-top: 12px; }
+
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <h1>GIF MAKER</h1>
+    <p>Video &amp; Images → Animated GIF</p>
+  </header>
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="section-label">01 — Upload</div>
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept="video/*,image/*" multiple />
+      <div class="icon">🎞️</div>
+      <h3>Drop files here</h3>
+      <p>Video file OR multiple images • MP4, WebM, PNG, JPG, GIF</p>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="card" id="previewSection">
+    <div class="section-label">02 — Preview</div>
+    <video id="videoPreview" controls style="display:none"></video>
+    <div id="previewContainer"></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="card">
+    <div class="section-label">03 — Settings</div>
+    <div class="controls-grid">
+      <div class="control-group">
+        <label>FPS <span id="fpsVal">10</span></label>
+        <input type="range" id="fps" min="1" max="30" value="10"
+          oninput="document.getElementById('fpsVal').textContent=this.value" />
+      </div>
+      <div class="control-group">
+        <label>Quality <span id="qualVal">10</span></label>
+        <input type="range" id="quality" min="1" max="20" value="10"
+          oninput="document.getElementById('qualVal').textContent=this.value" />
+      </div>
+      <div class="control-group">
+        <label>Width <span id="widthVal">480px</span></label>
+        <input type="range" id="gifWidth" min="100" max="800" step="10" value="480"
+          oninput="document.getElementById('widthVal').textContent=this.value+'px'" />
+      </div>
+      <div class="control-group">
+        <label>Duration (video only) <span id="durVal">3s</span></label>
+        <input type="range" id="duration" min="1" max="15" value="3"
+          oninput="document.getElementById('durVal').textContent=this.value+'s'" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate -->
+  <div class="card">
+    <div class="section-label">04 — Generate</div>
+    <button class="btn btn-primary" id="generateBtn" onclick="generateGif()" disabled>
+      ✨ Generate GIF
+    </button>
+
+    <div id="progressSection">
+      <div id="statusText">Preparing frames...</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Output -->
+  <div class="card" id="outputSection">
+    <div class="section-label">05 — Download</div>
+    <img id="outputGif" alt="Generated GIF" />
+    <button class="btn btn-download" id="downloadBtn" onclick="downloadGif()">
+      ⬇️ Download GIF
+    </button>
+  </div>
+
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+  let files = [];
+  let fileType = null; // 'video' or 'images'
+  let gifBlob = null;
+
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+  function handleFiles(fileList) {
+    files = Array.from(fileList);
+    if (!files.length) return;
+
+    const previewSection = document.getElementById('previewSection');
+    const videoPreview = document.getElementById('videoPreview');
+    const previewContainer = document.getElementById('previewContainer');
+
+    previewSection.style.display = 'block';
+    previewContainer.innerHTML = '';
+    videoPreview.style.display = 'none';
+
+    if (files[0].type.startsWith('video/')) {
+      fileType = 'video';
+      videoPreview.style.display = 'block';
+      videoPreview.src = URL.createObjectURL(files[0]);
+    } else {
+      fileType = 'images';
+      files.forEach((f, i) => {
+        const img = document.createElement('img');
+        img.className = 'thumb' + (i === 0 ? ' active' : '');
+        img.src = URL.createObjectURL(f);
+        previewContainer.appendChild(img);
+      });
+    }
+
+    document.getElementById('generateBtn').disabled = false;
+  }
+
+  async function generateGif() {
+    const fps = parseInt(document.getElementById('fps').value);
+    const quality = parseInt(document.getElementById('quality').value);
+    const gifWidth = parseInt(document.getElementById('gifWidth').value);
+    const duration = parseInt(document.getElementById('duration').value);
+    const delay = Math.round(1000 / fps);
+
+    document.getElementById('progressSection').style.display = 'block';
+    document.getElementById('outputSection').style.display = 'none';
+    document.getElementById('generateBtn').disabled = true;
+    setProgress(0, 'Starting...');
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    const gif = new GIF({
+      workers: 2,
+      quality: quality,
+      width: gifWidth,
+      workerScript: 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js'
+    });
+
+    if (fileType === 'video') {
+      await captureVideoFrames(gif, canvas, ctx, fps, duration, gifWidth, delay);
+    } else {
+      await captureImageFrames(gif, canvas, ctx, gifWidth, delay);
+    }
+
+    gif.on('progress', p => setProgress(Math.round(p * 100), 'Encoding GIF...'));
+
+    gif.on('finished', blob => {
+      gifBlob = blob;
+      const url = URL.createObjectURL(blob);
+      const outputGif = document.getElementById('outputGif');
+      outputGif.src = url;
+      document.getElementById('outputSection').style.display = 'block';
+      document.getElementById('downloadBtn').style.display = 'block';
+      document.getElementById('generateBtn').disabled = false;
+      setProgress(100, '✅ Done!');
+    });
+
+    gif.render();
+  }
+
+  function captureVideoFrames(gif, canvas, ctx, fps, duration, gifWidth, delay) {
+    return new Promise(resolve => {
+      const video = document.getElementById('videoPreview');
+      const totalFrames = fps * duration;
+      const interval = duration / totalFrames;
+      let frame = 0;
+
+      const aspectRatio = video.videoHeight / video.videoWidth;
+      const gifHeight = Math.round(gifWidth * aspectRatio);
+      canvas.width = gifWidth;
+      canvas.height = gifHeight;
+
+      function captureFrame() {
+        if (frame >= totalFrames) { resolve(); return; }
+        video.currentTime = frame * interval;
+        video.onseeked = () => {
+          ctx.drawImage(video, 0, 0, gifWidth, gifHeight);
+          gif.addFrame(canvas, { copy: true, delay });
+          setProgress(Math.round((frame / totalFrames) * 50), `Capturing frame ${frame + 1}/${totalFrames}`);
+          frame++;
+          captureFrame();
+        };
+      }
+      video.currentTime = 0;
+      video.onseeked = () => { frame = 0; captureFrame(); };
+    });
+  }
+
+  function captureImageFrames(gif, canvas, ctx, gifWidth, delay) {
+    return new Promise(resolve => {
+      let loaded = 0;
+      const total = files.length;
+
+      files.forEach((file, i) => {
+        const img = new Image();
+        img.onload = () => {
+          const aspectRatio = img.height / img.width;
+          const gifHeight = Math.round(gifWidth * aspectRatio);
+          canvas.width = gifWidth;
+          canvas.height = gifHeight;
+          ctx.drawImage(img, 0, 0, gifWidth, gifHeight);
+          gif.addFrame(canvas, { copy: true, delay });
+          loaded++;
+          setProgress(Math.round((loaded / total) * 50), `Processing image ${loaded}/${total}`);
+          if (loaded === total) resolve();
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    });
+  }
+
+  function setProgress(pct, msg) {
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('statusText').textContent = msg;
+  }
+
+  function downloadGif() {
+    if (!gifBlob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(gifBlob);
+    a.download = 'output.gif';
+    a.click();
+  }
+</script>
+</body>
+</html>
